@@ -1,0 +1,11 @@
+spring:
+  application:
+    name: finledger
+  datasource:
+    url: jdbc:postgresql://localhost:5432/finledger
+    username: finledger_user
+    password: finledger_password
+  jpa:
+    hibernate:
+      ddl-auto: validate
+    open-in-view: false
