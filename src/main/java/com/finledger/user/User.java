@@ -23,28 +23,29 @@ public class User {
     private String fullName;
 
     @Enumerated(EnumType.STRING)
-    @Column( nullable = false, length = 30)
+    @Column(nullable = false, length = 30)
     private UserRole role = UserRole.USER;
 
     @Column(name = "created_at", nullable = false, updatable = false)
     private Instant createdAt;
 
 
-    protected User() {}
+    protected User() {
+    }
 
-    public User( String email, String passwordHash, UserRole role, String fullName) {
+    public User(String email, String passwordHash, UserRole role, String fullName) {
 
         this.email = email;
         this.passwordHash = passwordHash;
-        this.role = role !=null ? role : UserRole.USER;
+        this.role = role != null ? role : UserRole.USER;
         this.fullName = fullName;
     }
 
 
     @PrePersist
-    protected void onCreate(){
-        if(this.createdAt == null) {
-            this.createdAt= Instant.now();
+    protected void onCreate() {
+        if (this.createdAt == null) {
+            this.createdAt = Instant.now();
         }
     }
 
