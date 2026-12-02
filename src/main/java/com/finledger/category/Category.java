@@ -37,4 +37,10 @@ public class Category {
     public CategoryType getType() {
         return type;
     }
+
+
+    public void update(String name, CategoryType type) {
+        this.name = name;
+        this.type = type;
+    }
 }
