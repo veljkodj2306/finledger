@@ -1,5 +1,6 @@
 package com.finledger.account;
 
+import com.finledger.exception.BusinessRuleException;
 import com.finledger.user.User;
 import jakarta.persistence.*;
 
@@ -60,6 +61,19 @@ public class Account {
         if (this.createdAt == null) {
             this.createdAt = Instant.now();
         }
+    }
+
+
+    public void close() {
+
+        if (this.status == AccountStatus.CLOSED) {
+            throw new BusinessRuleException("Account is already closed");
+        }
+        if (this.balance.compareTo(BigDecimal.ZERO) != 0) {
+            throw new BusinessRuleException("Account cannot be closed because balance is greater than 0");
+        }
+
+        this.status = AccountStatus.CLOSED;
     }
 
     public Long getId() {
