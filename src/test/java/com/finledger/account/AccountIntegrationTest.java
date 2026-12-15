@@ -11,13 +11,13 @@ import org.springframework.boot.webmvc.test.autoconfigure.AutoConfigureMockMvc;
 import org.springframework.http.MediaType;
 import org.springframework.test.web.servlet.MockMvc;
 
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.patch;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
-
 @AutoConfigureMockMvc
-public class AccountIntegrationTest extends AbstractIntegrationTest {
+class AccountIntegrationTest extends AbstractIntegrationTest {
 
     @Autowired
     private MockMvc mockMvc;
@@ -40,7 +40,7 @@ public class AccountIntegrationTest extends AbstractIntegrationTest {
     @Test
     void createAccount_shouldReturn201_whenRequestIsValid() throws Exception {
 
-        mockMvc.perform(post("api/v1/accounts")
+        mockMvc.perform(post("/api/v1/accounts")
                         .contentType(MediaType.APPLICATION_JSON)
                         .content("""
                                 {
@@ -72,6 +72,17 @@ public class AccountIntegrationTest extends AbstractIntegrationTest {
 
     @Test
     void closeAccount_shouldReturn200AndThen422_whenClosedTwice() throws Exception {
+
+        User owner = userRepository.findById(1L).orElseThrow();
+
+        Account account = accountRepository.save(new Account(owner, "FL-1234567890ABCDEF", "EUR"));
+
+        mockMvc.perform(patch("/api/v1/accounts/" + account.getId() + "/close"))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.status").value("CLOSED"));
+
+        mockMvc.perform(patch("/api/v1/accounts/" + account.getId() + "/close"))
+                .andExpect(status().isUnprocessableContent());
 
 
     }
