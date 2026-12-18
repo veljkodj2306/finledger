@@ -9,3 +9,10 @@ spring:
     hibernate:
       ddl-auto: validate
     open-in-view: false
+
+
+
+finledger:
+  jwt:
+    secret: ${JWT_SECRET:dev-only-jwt-secret-key-finledger-change-in-prod-2026-min-32b}
+    access-token-expiration-ms: ${JWT_EXPIRATION_MS:900000}
