@@ -29,7 +29,9 @@ public class SecurityConfig {
                             response.setStatus(HttpServletResponse.SC_UNAUTHORIZED);
                             response.setContentType(MediaType.APPLICATION_PROBLEM_JSON_VALUE);
                             response.getWriter().write("""
-                                             {"title":"Unauthorized","status":401,"detail":"Authentication is required"}
+                                             {"title":"Unauthorized",
+                                             "status":401,
+                                             "detail":"Authentication is required"}
                                     """);
                         })
                 ).addFilterBefore(new JwtAuthenticationFilter(jwtService), UsernamePasswordAuthenticationFilter.class)

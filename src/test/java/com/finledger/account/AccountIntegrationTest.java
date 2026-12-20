@@ -1,6 +1,7 @@
 package com.finledger.account;
 
 import com.finledger.AbstractIntegrationTest;
+import com.finledger.security.JwtService;
 import com.finledger.user.User;
 import com.finledger.user.UserRepository;
 import com.finledger.user.UserRole;
@@ -8,6 +9,7 @@ import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.webmvc.test.autoconfigure.AutoConfigureMockMvc;
+import org.springframework.http.HttpHeaders;
 import org.springframework.http.MediaType;
 import org.springframework.test.web.servlet.MockMvc;
 
@@ -29,18 +31,27 @@ class AccountIntegrationTest extends AbstractIntegrationTest {
     @Autowired
     private UserRepository userRepository;
 
+    @Autowired
+    private JwtService jwtService;
+
+    private User owner;
+
+    private String accessToken;
+
     @BeforeEach
     void setUp() {
         accountRepository.deleteAll();
-        if (!userRepository.existsById(1L)) {
-            userRepository.save(new User("demo@finledger.com", "hash", UserRole.USER, "Demo User"));
-        }
+        userRepository.deleteAll();
+
+        owner = userRepository.save(new User("demo@finledger.com", "hash", UserRole.USER, "Demo User"));
+        accessToken = jwtService.generateAccessToken(owner);
     }
 
     @Test
     void createAccount_shouldReturn201_whenRequestIsValid() throws Exception {
 
         mockMvc.perform(post("/api/v1/accounts")
+                        .header(HttpHeaders.AUTHORIZATION, "Bearer " + accessToken)
                         .contentType(MediaType.APPLICATION_JSON)
                         .content("""
                                 {
@@ -58,12 +69,15 @@ class AccountIntegrationTest extends AbstractIntegrationTest {
 
     @Test
     void createAccount_shouldReturn400_whenCurrencyIsInvalid() throws Exception {
-        mockMvc.perform(post("/api/v1/accounts").contentType(MediaType.APPLICATION_JSON).content(
-                        """
-                                {
-                                 "currency": "eur"
-                                 }
-                                """))
+        mockMvc.perform(post("/api/v1/accounts")
+                        .header(HttpHeaders.AUTHORIZATION, "Bearer " + accessToken)
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content(
+                                """
+                                        {
+                                         "currency": "eur"
+                                         }
+                                        """))
                 .andExpect(status().isBadRequest());
 
 
@@ -73,15 +87,16 @@ class AccountIntegrationTest extends AbstractIntegrationTest {
     @Test
     void closeAccount_shouldReturn200AndThen422_whenClosedTwice() throws Exception {
 
-        User owner = userRepository.findById(1L).orElseThrow();
 
         Account account = accountRepository.save(new Account(owner, "FL-1234567890ABCDEF", "EUR"));
 
-        mockMvc.perform(patch("/api/v1/accounts/" + account.getId() + "/close"))
+        mockMvc.perform(patch("/api/v1/accounts/" + account.getId() + "/close")
+                        .header(HttpHeaders.AUTHORIZATION, "Bearer " + accessToken))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.status").value("CLOSED"));
 
-        mockMvc.perform(patch("/api/v1/accounts/" + account.getId() + "/close"))
+        mockMvc.perform(patch("/api/v1/accounts/" + account.getId() + "/close")
+                        .header(HttpHeaders.AUTHORIZATION, "Bearer " + accessToken))
                 .andExpect(status().isUnprocessableContent());
 
 
