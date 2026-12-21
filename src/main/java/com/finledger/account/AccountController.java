@@ -1,9 +1,11 @@
 package com.finledger.account;
 
 
+import com.finledger.security.AuthenticatedUser;
 import jakarta.validation.Valid;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
+import org.springframework.security.core.annotation.AuthenticationPrincipal;
 import org.springframework.web.bind.annotation.*;
 
 import java.util.List;
@@ -12,7 +14,6 @@ import java.util.List;
 @RequestMapping("/api/v1/accounts")
 public class AccountController {
 
-    private static final Long DEMO_USER_ID = 1L;
 
     private final AccountService accountService;
 
@@ -22,29 +23,31 @@ public class AccountController {
 
 
     @GetMapping
-    public List<AccountResponse> findAll() {
-        return accountService.findAllByOwner(DEMO_USER_ID);
+    public List<AccountResponse> findAll(@AuthenticationPrincipal AuthenticatedUser currentUser) {
+        return accountService.findAllByOwner(currentUser.id());
 
     }
 
     @GetMapping("/{id}")
-    public AccountResponse findById(@PathVariable Long id) {
+    public AccountResponse findById(@PathVariable Long id, @AuthenticationPrincipal AuthenticatedUser currentUser) {
 
-        return accountService.findById(id, DEMO_USER_ID);
+        return accountService.findById(id, currentUser.id());
 
     }
 
 
     @PatchMapping("/{id}/close")
-    public AccountResponse closeAccount(@PathVariable Long id) {
-        return accountService.close(id, DEMO_USER_ID);
+    public AccountResponse closeAccount(@PathVariable Long id, @AuthenticationPrincipal AuthenticatedUser currentUser) {
+
+        return accountService.close(id, currentUser.id());
     }
 
 
     @PostMapping
-    public ResponseEntity<AccountResponse> create(@Valid @RequestBody CreateAccountRequest request) {
+    public ResponseEntity<AccountResponse> create(@Valid @RequestBody CreateAccountRequest request,
+                                                  @AuthenticationPrincipal AuthenticatedUser currentUser) {
 
-        return ResponseEntity.status(HttpStatus.CREATED).body(accountService.create(DEMO_USER_ID, request));
+        return ResponseEntity.status(HttpStatus.CREATED).body(accountService.create(currentUser.id(), request));
 
     }
 
