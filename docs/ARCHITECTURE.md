@@ -68,8 +68,8 @@
    - `401 Unauthorized` i `403 Forbidden` obrađuje Spring Security sloj.
 8. **Konfiguracija, tajne i logovanje:**
    - Profili `dev` / `test`; lozinka baze i JWT secret dolaze isključivo iz environment varijabli (nikada hardkodovani u repozitorijumu za produkciju).
-   - SLF4J logovanje ključnih poslovnih događaja i grešaka — strogo bez lozinki, tokena i osetljivih podataka.
-   - Spring Boot Actuator (`/actuator/health`) uvodi se pred Docker pakovanje (T12).
+   - SLF4J logovanje ključnih poslovnih događaja i grešaka — strogo bez lozinki, tokena i osetljivih podataka; u T12 se uvode `X-Request-Id` / MDC praćenje i strukturirani JSON logovi (za Docker/prod profil, dok lokalni `dev` ostaje čitljiv u konzoli).
+   - Spring Boot Actuator (`/actuator/health` i lokalno/zaštićeno `/actuator/metrics`) uvodi se pred Docker pakovanje (T12).
 9. **Git konvencija:** Od Tiketa T4 (`account`) nadalje sve commit poruke pišu se na **engleskom jeziku** po *Conventional Commits* standardu (npr. `feat(account): add account creation and closing`). Staru istoriju ne menjamo.
 
 ---
@@ -156,17 +156,19 @@ CREATE INDEX idx_transactions_to_account_created_at ON transactions (to_account_
 
 ## 7. Ažurirani plan izrade i status (14 tiketa)
 
-### Sprint 1 — Setup i baza (ZAVRŠEN ✅)
+### Sprint 1 — Setup i baza (ZAVRŠEN)
 - [x] **T1:** Lokalno okruženje (JDK 21 Temurin, Git, WSL 2, Docker Desktop).
 - [x] **T2:** Spring Boot 4.2.0 (Maven), `docker-compose.yml` (PostgreSQL 16), `application.yml`, GitHub repo.
 - [x] **T3:** Flyway `V1__init_schema.sql` + svih 5 JPA entiteta i repozitorijuma (`user`, `category`, `account`, `transaction`, `budget`), verifikovano sa `ddl-auto: validate`.
 
 ### Sprint 2 — Core entiteti, osnovni Auth i transakcije (U TOKU)
-- [ ] **T4 (U TOKU):**
+- [x] **T4:**
   - [x] `com.finledger.category` CRUD + DTO `record`-i + Bean Validation + `GlobalExceptionHandler` (RFC 7807 `ProblemDetail`).
-  - [ ] **SLEDEĆE:** `com.finledger.account` modul (`ownerId` parametar u servisu, `CLOSED` umesto fizičkog `DELETE`) + uvođenje **JUnit 5 + Mockito + Testcontainers** (testovi za `category` i `account`) + **GitHub Actions CI** (`./mvnw verify`).
-- [ ] **T8a:** Osnovni Spring Security + JWT Access token (`register`, `login`, BCrypt, čitanje `ownerId` iz `SecurityContext`-a).
+  - [x] `com.finledger.account` modul (`ownerId` parametar u servisu, `CLOSED` umesto fizičkog `DELETE`) + **JUnit 5 + Mockito + Testcontainers** (testovi za `category` i `account`) + **GitHub Actions CI** (`./mvnw verify`).
+- [ ] **T8a (U TOKU):** Osnovni Spring Security + JWT Access token (`register`, `login`, BCrypt, čitanje `ownerId` iz `SecurityContext`-a) + unit i integracioni testovi.
 - [ ] **T5:** `V2` migracija + uplate i isplate (`DEPOSIT` / `WITHDRAWAL`) + paginacija (max page size) i filtriranje transakcija + testovi.
+  - Kombinovati opcione filtere po datumu, tipu, kategoriji i rasponu iznosa preko JPA `Specification` (`TransactionSpecifications`, `JpaSpecificationExecutor`, `Pageable`). Uslov vlasništva uvek primeniti nezavisno od filtera.
+  - Testirati kombinacije filtera, granične vrednosti, paginaciju i izolaciju podataka dva korisnika sa filterima i bez njih.
 - [ ] **T6:** Atomični `TRANSFER` + `PESSIMISTIC_WRITE` (rastući `account.id`) + idempotentnost + **test konkurentnosti** *(pišeš sam, Neon High)*.
 
 ### Sprint 3 — Izveštaji, napredni Security i API dokumentacija
@@ -177,6 +179,15 @@ CREATE INDEX idx_transactions_to_account_created_at ON transactions (to_account_
 
 ### Sprint 4 — Finalizacija, Docker, Demo i Intervju
 - [ ] **T11:** Dopuna unit i integracionih testova (pokrivenost rubnih slučajeva).
-- [ ] **T12:** Multi-stage `Dockerfile` + Spring Boot Actuator (`/actuator/health`) + finalna provera CI pipeline-a.
+- [ ] **T12:** Multi-stage `Dockerfile` + Spring Boot Actuator (`/actuator/health`, `/actuator/metrics`) + finalna provera CI pipeline-a.
+  - **Docker Compose:** Proširiti postojeću konfiguraciju tako da `docker compose up --build` pokrene PostgreSQL i aplikaciju. Sačekati spremnost baze pre pokretanja aplikacije i proveriti `/actuator/health`. Zadržati mogućnost zasebnog pokretanja baze za rad iz IDE-a.
+  - **Praćenje zahteva:** Za svaki zahtev generisati identifikator, dodati ga u SLF4J MDC kao `requestId` i vratiti u zaglavlju odgovora `X-Request-Id`. Ukloniti ga iz MDC-a u `finally` bloku. Strukturirane JSON logove uključiti za Docker/prod profil (da lokalni `dev` logovi u IntelliJ konzoli ostanu čitljivi) i proveriti da se isti ID vidi u odgovoru i logovima, uključujući slučaj greške.
+  - **Metrike:** Preko `/actuator/metrics` proveriti broj i trajanje HTTP zahteva. Pristup metrikama ograničiti na lokalno ili zaštićeno okruženje.
 - [ ] **T13 *(opcioni bonus)*:** Minimalistički demo web dashboard (3 ekrana, 1–2 dana tek nakon kompletiranog backenda).
+  - Ako se radi demo, razmotriti React + TypeScript (Vite) za prijavu, račune sa transferima i pregled budžeta. Konačan izbor frontend tehnologije ostaje otvoren.
 - [ ] **T14:** Profesionalni `README.md` (dijagram arhitekture, pokretanje jednom komandom, tehničke odluke) + simulacija tehničkog intervjua *(Neon High)*.
+  - **Kratki zapisi arhitektonskih odluka (ADR):** Pisati ih tokom implementacije u `docs/adr/`, a u T14 povezati iz README-a. Za svaku odluku navesti problem, razmatrane alternative, razlog izbora i posledice.
+    1. Slojeviti monolit organizovan po funkcionalnostima i razlozi za odlaganje mikroservisa.
+    2. `BigDecimal`, `NUMERIC(19, 4)` i valuta budžeta.
+    3. `PESSIMISTIC_WRITE` po rastućem ID-ju računa pri transferu i zasebna uloga `@Version` kod nenovčanih izmena.
+  - **Opciono:** Ako vreme dozvoli, postaviti demo u cloud i dodati link ka Swagger UI-ju u README. Koristiti isključivo demonstracione podatke i zadržati ograničen pristup metrikama.
