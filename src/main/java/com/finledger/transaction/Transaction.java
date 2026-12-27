@@ -3,6 +3,7 @@ package com.finledger.transaction;
 
 import com.finledger.account.Account;
 import com.finledger.category.Category;
+import com.finledger.user.User;
 import jakarta.persistence.*;
 
 import java.math.BigDecimal;
@@ -17,8 +18,11 @@ public class Transaction {
     @GeneratedValue(strategy = GenerationType.IDENTITY)
     private Long id;
 
+    @ManyToOne(fetch = FetchType.LAZY, optional = false)
+    @JoinColumn(name = "user_id", nullable = false)
+    private User user;
 
-    @Column(name = "idempotency_key", unique = true, nullable = false, length = 100)
+    @Column(name = "idempotency_key", nullable = false, length = 100)
     private String idempotencyKey;
 
 
@@ -57,8 +61,9 @@ public class Transaction {
     }
 
 
-    public Transaction(String idempotencyKey, Account fromAccount, Account toAccount,
+    public Transaction(User user, String idempotencyKey, Account fromAccount, Account toAccount,
                        Category category, BigDecimal amount, TransactionType type, String description) {
+        this.user = user;
         this.idempotencyKey = idempotencyKey;
         this.fromAccount = fromAccount;
         this.toAccount = toAccount;
@@ -79,6 +84,10 @@ public class Transaction {
 
     public Long getId() {
         return id;
+    }
+
+    public User getUser() {
+        return user;
     }
 
     public String getIdempotencyKey() {

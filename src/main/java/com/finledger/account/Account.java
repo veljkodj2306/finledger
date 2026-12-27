@@ -76,6 +76,42 @@ public class Account {
         this.status = AccountStatus.CLOSED;
     }
 
+
+    public void deposit(BigDecimal amount) {
+
+        if (amount == null || amount.compareTo(BigDecimal.ZERO) <= 0) {
+            throw new BusinessRuleException("Amount must be greater than 0.");
+        }
+
+
+        if (this.status != AccountStatus.ACTIVE) {
+            throw new BusinessRuleException("This account is not active.");
+        }
+
+        this.balance = this.balance.add(amount);
+    }
+
+
+    public void withdraw(BigDecimal amount) {
+
+        if (amount == null || amount.compareTo(BigDecimal.ZERO) <= 0) {
+            throw new BusinessRuleException("Amount must be greater than 0.");
+        }
+
+
+        if (this.status != AccountStatus.ACTIVE) {
+            throw new BusinessRuleException("This account is not active.");
+        }
+
+        if (this.balance.compareTo(amount) < 0) {
+            throw new BusinessRuleException("Insufficient funds");
+        }
+
+        this.balance = this.balance.subtract(amount);
+
+
+    }
+
     public Long getId() {
         return id;
     }
