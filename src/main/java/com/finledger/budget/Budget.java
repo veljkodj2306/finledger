@@ -19,6 +19,9 @@ public class Budget {
     @JoinColumn(name = "user_id", nullable = false)
     private User user;
 
+    @Column(nullable = false, length = 3)
+    private String currency;
+
     @ManyToOne(fetch = FetchType.LAZY, optional = false)
     @JoinColumn(name = "category_id", nullable = false)
     private Category category;
@@ -35,8 +38,9 @@ public class Budget {
     protected Budget() {
     }
 
-    public Budget(User user, Category category, BigDecimal monthlyLimit, String monthYear) {
+    public Budget(User user, String currency, Category category, BigDecimal monthlyLimit, String monthYear) {
         this.user = user;
+        this.currency = currency;
         this.category = category;
         this.monthlyLimit = monthlyLimit;
         this.monthYear = monthYear;
@@ -48,6 +52,10 @@ public class Budget {
 
     public User getUser() {
         return user;
+    }
+
+    public String getCurrency() {
+        return currency;
     }
 
     public Category getCategory() {

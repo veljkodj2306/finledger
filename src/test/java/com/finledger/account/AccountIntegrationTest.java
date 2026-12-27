@@ -2,6 +2,7 @@ package com.finledger.account;
 
 import com.finledger.AbstractIntegrationTest;
 import com.finledger.security.JwtService;
+import com.finledger.transaction.TransactionRepository;
 import com.finledger.user.User;
 import com.finledger.user.UserRepository;
 import com.finledger.user.UserRole;
@@ -32,6 +33,9 @@ class AccountIntegrationTest extends AbstractIntegrationTest {
     private UserRepository userRepository;
 
     @Autowired
+    private TransactionRepository transactionRepository;
+
+    @Autowired
     private JwtService jwtService;
 
     private User owner;
@@ -40,6 +44,7 @@ class AccountIntegrationTest extends AbstractIntegrationTest {
 
     @BeforeEach
     void setUp() {
+        transactionRepository.deleteAll();
         accountRepository.deleteAll();
         userRepository.deleteAll();
 

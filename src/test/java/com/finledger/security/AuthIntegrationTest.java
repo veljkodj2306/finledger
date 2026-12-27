@@ -3,6 +3,7 @@ package com.finledger.security;
 
 import com.finledger.AbstractIntegrationTest;
 import com.finledger.account.AccountRepository;
+import com.finledger.transaction.TransactionRepository;
 import com.finledger.user.UserRepository;
 import com.jayway.jsonpath.JsonPath;
 import org.junit.jupiter.api.BeforeEach;
@@ -30,8 +31,12 @@ class AuthIntegrationTest extends AbstractIntegrationTest {
     @Autowired
     private UserRepository userRepository;
 
+    @Autowired
+    private TransactionRepository transactionRepository;
+
     @BeforeEach
     void setUp() {
+        transactionRepository.deleteAll();
         accountRepository.deleteAll();
         userRepository.deleteAll();
     }
